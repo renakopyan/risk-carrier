@@ -102,6 +102,15 @@
   outline-width: 2px;
   outline-offset: -2px;
 }
+.offer-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px;
+}
+.offer-empty .btn {
+  margin-top: 4px;
+}
 .offer-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));

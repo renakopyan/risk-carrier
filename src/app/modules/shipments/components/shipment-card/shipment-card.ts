@@ -12,6 +12,7 @@ import { formatDate, formatMoney, type Shipment } from '../../services/shipments
 export class ShipmentCard {
   readonly shipment = input.required<Shipment>();
   readonly offerCount = input.required<number>();
+  readonly hasEligibleOffers = input.required<boolean>();
   protected readonly money = formatMoney;
   protected readonly date = formatDate;
 }

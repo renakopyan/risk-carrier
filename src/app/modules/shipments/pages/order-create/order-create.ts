@@ -23,6 +23,7 @@ export class CreateOrderPage {
     cargo: this.fb.nonNullable.control(''),
     weightT: this.fb.control<number | null>(null),
     targetPrice: this.fb.control<number | null>(null),
+    maxDeliveryDays: this.fb.control<number | null>(null),
   });
 
   protected async submit() {
@@ -32,6 +33,7 @@ export class CreateOrderPage {
       ...values,
       weightT: Number(values.weightT),
       targetPrice: Number(values.targetPrice),
+      maxDeliveryDays: Number(values.maxDeliveryDays),
     });
     const errors = validateCargo(draft);
     this.errors.set(errors);

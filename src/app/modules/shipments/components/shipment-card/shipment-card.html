@@ -10,7 +10,12 @@
         {{ cargo.from }} <rc-icon name="arrow" /> {{ cargo.to }}
       </a>
     </h2>
-    <p class="muted">{{ cargo.cargo }} · {{ cargo.weightT }} т</p>
+    <p class="muted">
+      {{ cargo.cargo }} · {{ cargo.weightT }} т
+      @if (cargo.maxDeliveryDays !== undefined) {
+        · до {{ cargo.maxDeliveryDays }} дн.
+      }
+    </p>
   </div>
   <dl class="shipment-numbers">
     <div>
@@ -24,7 +29,13 @@
   </dl>
   <div class="shipment-tail">
     <span class="badge" [attr.data-tone]="cargo.selected ? 'low' : 'neutral'">
-      {{ cargo.selected ? 'Перевозчик выбран' : 'Идёт подбор' }}
+      @if (cargo.selected) {
+        Перевозчик выбран
+      } @else if (hasEligibleOffers()) {
+        Идёт подбор
+      } @else {
+        Нет подходящих откликов
+      }
     </span>
     <a
       class="icon-button"

@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
 import { ShipmentStore } from '../../services/shipment-store';
-import { expectedOfferCount, formatMoney, type Offer } from '../../services/shipments';
+import { formatMoney, type Offer } from '../../services/shipments';
 import { Icon } from '../../../../shared/ui/icon';
 import { Modal } from '../../../../shared/ui/modal';
 
@@ -48,7 +48,6 @@ export class OrderDetailsPage {
   protected readonly selection = signal<Offer | null>(null);
   protected readonly error = signal('');
   protected readonly money = formatMoney;
-  protected readonly total = expectedOfferCount;
 
   protected toggleSortMenu(menu: HTMLElement) {
     if (this.sortMenuOpen()) {

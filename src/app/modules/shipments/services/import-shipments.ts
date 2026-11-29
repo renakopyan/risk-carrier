@@ -1,7 +1,7 @@
 import type { CargoDraft, Offer, Shipment } from './shipments';
 import { safeStorage } from '../../../shared/storage/safe-storage';
 
-type OldOrder = CargoDraft & {
+type OldOrder = Omit<CargoDraft, 'maxDeliveryDays'> & {
   id: string;
   createdAt: string;
   createdBy: string;

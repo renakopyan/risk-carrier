@@ -6,6 +6,13 @@
     <div>
       <h3>{{ offer.carrier }}</h3>
       <p class="offer-price">{{ money(offer.price) }}</p>
+      <p class="offer-delivery">
+        @if (offer.deliveryDays !== undefined) {
+          Доставка за {{ offer.deliveryDays }} дн.
+        } @else {
+          Срок доставки не указан
+        }
+      </p>
     </div>
   </div>
   <div class="risk-section">

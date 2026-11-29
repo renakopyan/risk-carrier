@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importShipments } from './import-shipments';
 import {
+  expectedOfferCount,
   normalizeCargo,
   offersFor,
   validateCargo,
@@ -17,6 +18,7 @@ const example: Shipment = {
   cargo: 'Бытовая химия на паллетах',
   weightT: 12,
   targetPrice: 85_000,
+  maxDeliveryDays: 4,
   publishedAt: Date.now() - 60 * 60_000,
 };
 
@@ -41,6 +43,7 @@ export class ShipmentStore {
     this.shipments().map((shipment) => ({
       shipment,
       offers: offersFor(shipment, this.now()),
+      expectedOffers: expectedOfferCount(shipment),
     })),
   );
 

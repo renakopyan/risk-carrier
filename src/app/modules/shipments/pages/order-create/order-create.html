@@ -3,7 +3,7 @@
   <header class="page-heading">
     <div>
       <h1>Разместить груз</h1>
-      <p>Укажите маршрут, вес груза и бюджет перевозки.</p>
+      <p>Укажите маршрут и условия перевозки.</p>
     </div>
   </header>
   <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -78,6 +78,23 @@
         />
         @if (errors().targetPrice; as error) {
           <small class="field-error" id="price-error">{{ error }}</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="maxDeliveryDays">Максимальный срок доставки, дн.</label>
+        <input
+          id="maxDeliveryDays"
+          type="number"
+          min="1"
+          step="1"
+          required
+          formControlName="maxDeliveryDays"
+          placeholder="4"
+          [attr.aria-invalid]="!!errors().maxDeliveryDays"
+          [attr.aria-describedby]="errors().maxDeliveryDays ? 'delivery-error' : null"
+        />
+        @if (errors().maxDeliveryDays; as error) {
+          <small class="field-error" id="delivery-error">{{ error }}</small>
         }
       </div>
     </div>

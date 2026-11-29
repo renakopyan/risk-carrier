@@ -4,6 +4,7 @@ export type CargoDraft = {
   cargo: string;
   weightT: number;
   targetPrice: number;
+  maxDeliveryDays: number;
 };
 
 export type RiskLevel = 'low' | 'medium' | 'high';
@@ -12,15 +13,17 @@ export type Offer = {
   id: string;
   carrier: string;
   price: number;
+  deliveryDays?: number;
   receivedAt: number;
   risk: number | null;
   level: RiskLevel | null;
   factors: string[];
 };
 
-export type Shipment = CargoDraft & {
+export type Shipment = Omit<CargoDraft, 'maxDeliveryDays'> & {
   id: string;
   publishedAt: number;
+  maxDeliveryDays?: number;
   selected?: { offerId: string; at: number };
   importedOffers?: Offer[];
 };
@@ -38,6 +41,7 @@ type Carrier = {
   claims: number;
   inRegistry: boolean;
   rateRatio: number;
+  deliveryDays: number;
   delayMs: number;
 };
 
@@ -49,6 +53,7 @@ const carriers: Carrier[] = [
     claims: 0,
     inRegistry: true,
     rateRatio: 0.96,
+    deliveryDays: 2,
     delayMs: 3000,
   },
   {
@@ -58,6 +63,7 @@ const carriers: Carrier[] = [
     claims: 3,
     inRegistry: false,
     rateRatio: 0.76,
+    deliveryDays: 4,
     delayMs: 7000,
   },
   {
@@ -67,6 +73,7 @@ const carriers: Carrier[] = [
     claims: 2,
     inRegistry: true,
     rateRatio: 1.07,
+    deliveryDays: 3,
     delayMs: 12000,
   },
 ];
@@ -102,14 +109,24 @@ export function validateCargo(draft: CargoDraft) {
   ) {
     errors.targetPrice = 'Укажите бюджет от 1 000 до 5 000 000 ₽.';
   }
+  if (!Number.isSafeInteger(draft.maxDeliveryDays) || draft.maxDeliveryDays < 1) {
+    errors.maxDeliveryDays = 'Укажите срок целым числом от 1 дня.';
+  }
   return errors;
+}
+
+function matchesDeliveryDeadline(maxDeliveryDays: number | undefined) {
+  return ({ deliveryDays }: Pick<Offer, 'deliveryDays'>) =>
+    maxDeliveryDays === undefined ||
+    (deliveryDays !== undefined && deliveryDays <= maxDeliveryDays);
 }
 
 export function offersFor(shipment: Shipment, now: number): Offer[] {
   const until = shipment.selected?.at ?? now;
+  const matchesDeadline = matchesDeliveryDeadline(shipment.maxDeliveryDays);
   const offers = shipment.importedOffers?.length
-    ? shipment.importedOffers
-    : carriers.map((carrier) => {
+    ? shipment.importedOffers.filter(matchesDeadline)
+    : carriers.filter(matchesDeadline).map((carrier) => {
         const price = Math.round(shipment.targetPrice * carrier.rateRatio);
         const rules: [points: number, label: string, applies: boolean][] = [
           [20, 'Компания работает меньше года', carrier.monthsInBusiness < 12],
@@ -128,6 +145,7 @@ export function offersFor(shipment: Shipment, now: number): Offer[] {
           id: carrier.id,
           carrier: carrier.name,
           price,
+          deliveryDays: carrier.deliveryDays,
           receivedAt: shipment.publishedAt + carrier.delayMs,
           risk,
           level,
@@ -143,7 +161,8 @@ export function offersFor(shipment: Shipment, now: number): Offer[] {
 }
 
 export function expectedOfferCount(shipment: Shipment) {
-  return shipment.importedOffers?.length || carriers.length;
+  const candidates = shipment.importedOffers?.length ? shipment.importedOffers : carriers;
+  return candidates.filter(matchesDeliveryDeadline(shipment.maxDeliveryDays)).length;
 }
 
 export function formatMoney(value: number) {

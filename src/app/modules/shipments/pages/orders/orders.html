@@ -9,7 +9,11 @@
 
   <section class="shipment-list" aria-label="Размещённые грузы">
     @for (row of rows(); track row.shipment.id) {
-      <rc-shipment-card [shipment]="row.shipment" [offerCount]="row.offers.length" />
+      <rc-shipment-card
+        [shipment]="row.shipment"
+        [offerCount]="row.offers.length"
+        [hasEligibleOffers]="row.expectedOffers > 0"
+      />
     }
   </section>
 </main>
