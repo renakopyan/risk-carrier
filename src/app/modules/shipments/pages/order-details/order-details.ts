@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
 import { ShipmentStore } from '../../services/shipment-store';
 import { formatMoney, type Offer } from '../../services/shipments';
@@ -32,6 +32,7 @@ type SortOrder = keyof typeof sortLabels;
 export class OrderDetailsPage {
   private readonly injector = inject(Injector);
   private readonly store = inject(ShipmentStore);
+  private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
   private readonly sortDropdown = viewChild<ElementRef<HTMLElement>>('sortDropdown');
   protected readonly row = computed(() =>
@@ -46,6 +47,7 @@ export class OrderDetailsPage {
     return this.sortOrder() === 'price' ? [...offers].sort((a, b) => a.price - b.price) : offers;
   });
   protected readonly selection = signal<Offer | null>(null);
+  protected readonly deletingShipmentId = signal<string | null>(null);
   protected readonly error = signal('');
   protected readonly money = formatMoney;
 
@@ -133,5 +135,16 @@ export class OrderDetailsPage {
     if (!row || !this.store.select(row.shipment.id, offer.id)) {
       this.error.set('Этот отклик уже недоступен для выбора.');
     }
+  }
+
+  protected cancelDeletion(trigger: HTMLButtonElement) {
+    this.deletingShipmentId.set(null);
+    afterNextRender(() => trigger.focus(), { injector: this.injector });
+  }
+
+  protected confirmDeletion(shipmentId: string) {
+    this.deletingShipmentId.set(null);
+    this.store.remove(shipmentId);
+    void this.router.navigate(['/orders'], { replaceUrl: true });
   }
 }

@@ -2,7 +2,12 @@ import { Injectable, signal } from '@angular/core';
 import { safeStorage } from '../../../shared/storage/safe-storage';
 
 const key = 'riskcarrier:shipper:session';
-export const demoAccount = { name: 'Анна Иванова', email: 'owner@demo.ru', password: 'demo123' };
+export const demoAccount = {
+  name: 'Карэн Акопьян',
+  initials: 'КА',
+  email: 'owner@demo.ru',
+  password: 'demo123',
+};
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {

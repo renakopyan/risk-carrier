@@ -9,6 +9,28 @@
   margin: 0 0.12em;
   color: #5c7b6a;
 }
+.shipment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.btn.delete-trigger {
+  color: #8a322b;
+  border-color: #ecceca;
+}
+.btn.delete-trigger:hover {
+  background: #fff0ed;
+}
+.btn.delete-confirm {
+  color: #fff;
+  background: #a63c32;
+  border-color: #a63c32;
+}
+.btn.delete-confirm:hover {
+  background: #8a322b;
+  border-color: #8a322b;
+}
 .cargo-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));

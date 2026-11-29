@@ -90,6 +90,10 @@ export class ShipmentStore {
     return true;
   }
 
+  remove(shipmentId: string) {
+    this.save(load().filter((shipment) => shipment.id !== shipmentId));
+  }
+
   private save(shipments: Shipment[]) {
     safeStorage.set(key, JSON.stringify(shipments));
     this.rows.set(shipments);

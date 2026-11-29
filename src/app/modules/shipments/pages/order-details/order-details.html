@@ -9,9 +9,19 @@
         </h1>
         <p>{{ data.shipment.cargo }}</p>
       </div>
-      @if (data.shipment.selected) {
-        <span class="badge" data-tone="low"><rc-icon name="check" /> Перевозчик выбран</span>
-      }
+      <div class="shipment-actions">
+        @if (data.shipment.selected) {
+          <span class="badge" data-tone="low"><rc-icon name="check" /> Перевозчик выбран</span>
+        }
+        <button
+          #deleteTrigger
+          class="btn delete-trigger"
+          type="button"
+          (click)="deletingShipmentId.set(data.shipment.id)"
+        >
+          Удалить груз
+        </button>
+      </div>
     </header>
 
     <dl class="panel cargo-summary">
@@ -133,7 +143,25 @@
       }
     </section>
 
-    @if (selection(); as offer) {
+    @if (deletingShipmentId() === data.shipment.id) {
+      <rc-modal title="Удалить груз?" (dismiss)="cancelDeletion(deleteTrigger)">
+        <p class="modal-copy">
+          Груз {{ data.shipment.id }} и его отклики будут удалены без возможности восстановления.
+        </p>
+        <div class="modal-actions">
+          <button class="btn" type="button" autofocus (click)="cancelDeletion(deleteTrigger)">
+            Отмена
+          </button>
+          <button
+            class="btn delete-confirm"
+            type="button"
+            (click)="confirmDeletion(data.shipment.id)"
+          >
+            Удалить груз
+          </button>
+        </div>
+      </rc-modal>
+    } @else if (selection(); as offer) {
       <rc-modal title="Выбрать перевозчика" (dismiss)="selection.set(null)">
         <p class="modal-copy">{{ offer.carrier }} · {{ money(offer.price) }}</p>
         @if (offer.level === 'high') {

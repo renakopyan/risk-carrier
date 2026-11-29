@@ -14,6 +14,11 @@
         [offerCount]="row.offers.length"
         [hasEligibleOffers]="row.expectedOffers > 0"
       />
+    } @empty {
+      <div class="panel shipment-empty">
+        <h2>Пока нет грузов</h2>
+        <p class="muted">Разместите груз, чтобы получить отклики перевозчиков.</p>
+      </div>
     }
   </section>
 </main>

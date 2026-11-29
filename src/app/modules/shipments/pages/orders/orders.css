@@ -2,3 +2,9 @@
   display: grid;
   gap: 13px;
 }
+.shipment-empty {
+  padding: 20px;
+}
+.shipment-empty p {
+  margin-top: 6px;
+}

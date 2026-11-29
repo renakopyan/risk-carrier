@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { onTestFinished } from 'vitest';
+import { ShipmentStore } from '../../services/shipment-store';
 import { shipmentsRoutes } from '../../shipments.routes';
 import { OrderDetailsPage } from './order-details';
 
@@ -94,5 +96,62 @@ describe('Экран откликов', () => {
     expect(
       harness.routeNativeElement?.querySelector('.shipment-card .badge')?.textContent?.trim(),
     ).toBe('Нет подходящих откликов');
+  });
+
+  it('сохраняет груз после отмены и удаляет его из списка после подтверждения', async () => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true;
+        },
+      });
+      onTestFinished(() => {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+      });
+    }
+
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'orders', children: shipmentsRoutes }])],
+    });
+    const store = TestBed.inject(ShipmentStore);
+    const shipment = store.publish({
+      from: 'Тверь',
+      to: 'Москва',
+      cargo: 'Тестовый груз для удаления',
+      weightT: 2,
+      targetPrice: 9000,
+      maxDeliveryDays: 3,
+    });
+    const url = '/orders/' + shipment.id;
+    const harness = await RouterTestingHarness.create(url);
+    const page = harness.routeNativeElement!;
+    const trigger = page.querySelector<HTMLButtonElement>('.delete-trigger')!;
+
+    trigger.click();
+    harness.detectChanges();
+    expect(page.querySelector('dialog[open]')?.textContent).toContain(shipment.id);
+    expect(store.shipments()).toContainEqual(shipment);
+
+    page.querySelector<HTMLButtonElement>('dialog button[autofocus]')!.click();
+    harness.detectChanges();
+    expect(page.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(store.shipments()).toContainEqual(shipment);
+
+    trigger.click();
+    harness.detectChanges();
+    page.querySelector<HTMLButtonElement>('.delete-confirm')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Мои грузы');
+    expect(harness.routeNativeElement?.textContent).not.toContain(shipment.cargo);
+    const reloadedStore = TestBed.runInInjectionContext(() => new ShipmentStore());
+    expect(reloadedStore.shipments().map(({ id }) => id)).not.toContain(shipment.id);
+    expect(reloadedStore.shipments().map(({ id }) => id)).toContain('RC-DEMO');
+
+    await harness.navigateByUrl(url);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Груз не найден');
   });
 });
