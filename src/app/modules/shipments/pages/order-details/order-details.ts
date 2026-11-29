@@ -12,7 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
 import { ShipmentStore } from '../../services/shipment-store';
-import { formatMoney, type Offer } from '../../services/shipments';
+import { cargoTypeLabels, formatMoney, type Offer } from '../../services/shipments';
 import { Icon } from '../../../../shared/ui/icon';
 import { Modal } from '../../../../shared/ui/modal';
 
@@ -50,6 +50,7 @@ export class OrderDetailsPage {
   protected readonly deletingShipmentId = signal<string | null>(null);
   protected readonly error = signal('');
   protected readonly money = formatMoney;
+  protected readonly cargoTypeLabels = cargoTypeLabels;
 
   protected toggleSortMenu(menu: HTMLElement) {
     if (this.sortMenuOpen()) {

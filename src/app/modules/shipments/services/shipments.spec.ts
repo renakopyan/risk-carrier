@@ -54,6 +54,21 @@ describe('Грузы и отклики', () => {
     expect(offersFor(withinOneDay, 12_000)).toEqual([]);
   });
 
+  it('меняет выдачу при смене типа груза и одновременно учитывает срок', () => {
+    const general: Shipment = { ...shipment, cargoType: 'general', maxDeliveryDays: 4 };
+    const perishable: Shipment = { ...general, cargoType: 'perishable' };
+
+    expect(expectedOfferCount(general)).toBe(3);
+    expect(offersFor(general, 12_000)).toHaveLength(3);
+    expect(expectedOfferCount(perishable)).toBe(1);
+    expect(offersFor(perishable, 11_999)).toEqual([]);
+    expect(offersFor(perishable, 12_000).map((offer) => offer.id)).toEqual(['vector']);
+
+    const shorterDeadline = { ...perishable, maxDeliveryDays: 2 };
+    expect(expectedOfferCount(shorterDeadline)).toBe(0);
+    expect(offersFor(shorterDeadline, 12_000)).toEqual([]);
+  });
+
   it('сохраняет импортированные отклики без срока у ранее созданного груза', () => {
     const importedOffer = {
       id: 'legacy',

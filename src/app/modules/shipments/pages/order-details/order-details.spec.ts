@@ -23,6 +23,7 @@ describe('Экран откликов', () => {
     expect(riskOption.getAttribute('aria-checked')).toBe('true');
     expect(firstCarrier()).toBe('Тралмакс Логистик');
     expect(page.querySelector('.offer-delivery')?.textContent?.trim()).toBe('Доставка за 2 дн.');
+    expect(page.querySelector('.offer-rating')?.textContent?.trim()).toBe('Рейтинг 4,8 из 5');
 
     sortControl.click();
     harness.detectChanges();
@@ -36,6 +37,7 @@ describe('Экран откликов', () => {
     expect(sortControl.textContent?.trim()).toBe('Сначала дешевле');
     expect(document.activeElement).toBe(sortControl);
     expect(firstCarrier()).toBe('Грузоворот-77');
+    expect(page.querySelector('.offer-rating')?.textContent?.trim()).toBe('Рейтинг 3,6 из 5');
 
     sortControl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     harness.detectChanges();
@@ -62,7 +64,7 @@ describe('Экран откликов', () => {
     expect(menu.hidden).toBe(true);
   });
 
-  it('показывает пустую выдачу после публикации груза на один день', async () => {
+  it('объясняет пустую выдачу с учётом типа груза и срока', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'orders', children: shipmentsRoutes }])],
     });
@@ -71,10 +73,10 @@ describe('Экран откликов', () => {
     const fields = {
       from: 'Санкт-Петербург',
       to: 'Москва',
-      cargo: 'Мебель',
+      cargo: 'Свежие ягоды',
       weightT: '12',
       targetPrice: '85000',
-      maxDeliveryDays: '1',
+      maxDeliveryDays: '2',
     };
 
     for (const [id, value] of Object.entries(fields)) {
@@ -83,12 +85,25 @@ describe('Экран откликов', () => {
       field.dispatchEvent(new Event('input', { bubbles: true }));
     }
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    harness.detectChanges();
+    expect(form.querySelector('#cargo-type-error')?.textContent?.trim()).toBe(
+      'Выберите тип груза.',
+    );
+    expect(document.activeElement?.id).toBe('cargoType');
+
+    form.querySelector<HTMLInputElement>('#cargo-type-perishable')!.click();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await harness.fixture.whenStable();
     harness.detectChanges();
 
     const details = harness.routeNativeElement!;
     expect(details.querySelector('.offer-empty h3')?.textContent).toBe('Нет подходящих откликов');
-    expect(details.querySelector('.cargo-summary')?.textContent).toContain('1 дн.');
+    expect(details.querySelector('.offer-empty p')?.textContent).toContain('«Скоропортящийся»');
+    expect(details.querySelector('.offer-empty p')?.textContent).toContain(
+      'увеличить максимальный срок',
+    );
+    expect(details.querySelector('.cargo-summary')?.textContent).toContain('2 дн.');
+    expect(details.querySelector('.cargo-summary')?.textContent).toContain('Скоропортящийся');
     expect(details.querySelector('.waiting, .offer-card, #offer-sort')).toBeNull();
     expect(details.querySelector('.offer-empty a')?.textContent).toBe('Разместить новый груз');
 
@@ -96,6 +111,9 @@ describe('Экран откликов', () => {
     expect(
       harness.routeNativeElement?.querySelector('.shipment-card .badge')?.textContent?.trim(),
     ).toBe('Нет подходящих откликов');
+    expect(harness.routeNativeElement?.querySelector('.shipment-card')?.textContent).toContain(
+      'Скоропортящийся',
+    );
   });
 
   it('сохраняет груз после отмены и удаляет его из списка после подтверждения', async () => {
@@ -119,6 +137,7 @@ describe('Экран откликов', () => {
       from: 'Тверь',
       to: 'Москва',
       cargo: 'Тестовый груз для удаления',
+      cargoType: 'general',
       weightT: 2,
       targetPrice: 9000,
       maxDeliveryDays: 3,

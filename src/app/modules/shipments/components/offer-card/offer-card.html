@@ -13,6 +13,13 @@
           Срок доставки не указан
         }
       </p>
+      <p class="offer-rating">
+        @if (offer.rating !== undefined) {
+          Рейтинг {{ offer.rating.toLocaleString('ru-RU') }} из 5
+        } @else {
+          Рейтинг не указан
+        }
+      </p>
     </div>
   </div>
   <div class="risk-section">

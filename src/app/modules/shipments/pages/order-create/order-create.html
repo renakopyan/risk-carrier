@@ -51,6 +51,29 @@
           <small class="field-error" id="cargo-error">{{ error }}</small>
         }
       </div>
+      <fieldset class="form-wide cargo-type-field">
+        <legend>Тип груза</legend>
+        <div class="cargo-type-options">
+          @for (type of cargoTypes; track type.value; let first = $first) {
+            <label class="cargo-type-option">
+              <input
+                [id]="first ? 'cargoType' : 'cargo-type-' + type.value"
+                type="radio"
+                name="cargoType"
+                formControlName="cargoType"
+                required
+                [value]="type.value"
+                [attr.aria-invalid]="!!errors().cargoType"
+                [attr.aria-describedby]="errors().cargoType ? 'cargo-type-error' : null"
+              />
+              {{ type.label }}
+            </label>
+          }
+        </div>
+        @if (errors().cargoType; as error) {
+          <small class="field-error" id="cargo-type-error">{{ error }}</small>
+        }
+      </fieldset>
       <div class="form-field">
         <label for="weightT">Вес, т</label>
         <input

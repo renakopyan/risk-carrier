@@ -16,6 +16,7 @@ const example: Shipment = {
   from: 'Санкт-Петербург',
   to: 'Москва',
   cargo: 'Бытовая химия на паллетах',
+  cargoType: 'general',
   weightT: 12,
   targetPrice: 85_000,
   maxDeliveryDays: 4,

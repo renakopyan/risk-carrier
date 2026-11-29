@@ -2,7 +2,13 @@ import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ShipmentStore } from '../../services/shipment-store';
-import { normalizeCargo, validateCargo, type CargoDraft } from '../../services/shipments';
+import {
+  cargoTypeLabels,
+  normalizeCargo,
+  validateCargo,
+  type CargoDraft,
+  type CargoType,
+} from '../../services/shipments';
 import { Icon } from '../../../../shared/ui/icon';
 
 @Component({
@@ -17,10 +23,15 @@ export class CreateOrderPage {
   private readonly fb = inject(FormBuilder);
   protected readonly submitting = signal(false);
   protected readonly errors = signal<Partial<Record<keyof CargoDraft, string>>>({});
+  protected readonly cargoTypes = Object.entries(cargoTypeLabels).map(([value, label]) => ({
+    value,
+    label,
+  }));
   protected readonly form = this.fb.group({
     from: this.fb.nonNullable.control(''),
     to: this.fb.nonNullable.control(''),
     cargo: this.fb.nonNullable.control(''),
+    cargoType: this.fb.control<CargoType | null>(null),
     weightT: this.fb.control<number | null>(null),
     targetPrice: this.fb.control<number | null>(null),
     maxDeliveryDays: this.fb.control<number | null>(null),
@@ -31,6 +42,7 @@ export class CreateOrderPage {
     const values = this.form.getRawValue();
     const draft = normalizeCargo({
       ...values,
+      cargoType: values.cargoType ?? undefined,
       weightT: Number(values.weightT),
       targetPrice: Number(values.targetPrice),
       maxDeliveryDays: Number(values.maxDeliveryDays),

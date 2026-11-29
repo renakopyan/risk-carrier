@@ -1,7 +1,17 @@
+export const cargoTypeLabels = {
+  general: 'Обычный',
+  fragile: 'Хрупкий',
+  perishable: 'Скоропортящийся',
+  oversized: 'Негабаритный',
+} as const;
+
+export type CargoType = keyof typeof cargoTypeLabels;
+
 export type CargoDraft = {
   from: string;
   to: string;
   cargo: string;
+  cargoType?: CargoType;
   weightT: number;
   targetPrice: number;
   maxDeliveryDays: number;
@@ -14,6 +24,7 @@ export type Offer = {
   carrier: string;
   price: number;
   deliveryDays?: number;
+  rating?: number;
   receivedAt: number;
   risk: number | null;
   level: RiskLevel | null;
@@ -37,11 +48,13 @@ export const riskLabels: Record<RiskLevel, string> = {
 type Carrier = {
   id: string;
   name: string;
+  supportedCargoTypes: CargoType[];
   monthsInBusiness: number;
   claims: number;
   inRegistry: boolean;
   rateRatio: number;
   deliveryDays: number;
+  rating: number;
   delayMs: number;
 };
 
@@ -49,31 +62,37 @@ const carriers: Carrier[] = [
   {
     id: 'trail',
     name: 'Тралмакс Логистик',
+    supportedCargoTypes: ['general', 'fragile'],
     monthsInBusiness: 96,
     claims: 0,
     inRegistry: true,
     rateRatio: 0.96,
     deliveryDays: 2,
+    rating: 4.8,
     delayMs: 3000,
   },
   {
     id: 'turn',
     name: 'Грузоворот-77',
+    supportedCargoTypes: ['general', 'oversized'],
     monthsInBusiness: 4,
     claims: 3,
     inRegistry: false,
     rateRatio: 0.76,
     deliveryDays: 4,
+    rating: 3.6,
     delayMs: 7000,
   },
   {
     id: 'vector',
     name: 'Вектор Грузлайн',
+    supportedCargoTypes: ['general', 'fragile', 'perishable'],
     monthsInBusiness: 29,
     claims: 2,
     inRegistry: true,
     rateRatio: 1.07,
     deliveryDays: 3,
+    rating: 4.9,
     delayMs: 12000,
   },
 ];
@@ -99,6 +118,9 @@ export function validateCargo(draft: CargoDraft) {
     errors.to = 'Города погрузки и выгрузки должны отличаться.';
   }
   if (draft.cargo.length < 3) errors.cargo = 'Опишите груз хотя бы тремя символами.';
+  if (!draft.cargoType || !Object.hasOwn(cargoTypeLabels, draft.cargoType)) {
+    errors.cargoType = 'Выберите тип груза.';
+  }
   if (!Number.isFinite(draft.weightT) || draft.weightT <= 0 || draft.weightT > 25) {
     errors.weightT = 'Укажите вес больше 0 и не более 25 т.';
   }
@@ -121,12 +143,17 @@ function matchesDeliveryDeadline(maxDeliveryDays: number | undefined) {
     (deliveryDays !== undefined && deliveryDays <= maxDeliveryDays);
 }
 
+function eligibleCarriers({ cargoType, maxDeliveryDays }: Shipment) {
+  return carriers
+    .filter((carrier) => cargoType === undefined || carrier.supportedCargoTypes.includes(cargoType))
+    .filter(matchesDeliveryDeadline(maxDeliveryDays));
+}
+
 export function offersFor(shipment: Shipment, now: number): Offer[] {
   const until = shipment.selected?.at ?? now;
-  const matchesDeadline = matchesDeliveryDeadline(shipment.maxDeliveryDays);
   const offers = shipment.importedOffers?.length
-    ? shipment.importedOffers.filter(matchesDeadline)
-    : carriers.filter(matchesDeadline).map((carrier) => {
+    ? shipment.importedOffers.filter(matchesDeliveryDeadline(shipment.maxDeliveryDays))
+    : eligibleCarriers(shipment).map((carrier) => {
         const price = Math.round(shipment.targetPrice * carrier.rateRatio);
         const rules: [points: number, label: string, applies: boolean][] = [
           [20, 'Компания работает меньше года', carrier.monthsInBusiness < 12],
@@ -146,6 +173,7 @@ export function offersFor(shipment: Shipment, now: number): Offer[] {
           carrier: carrier.name,
           price,
           deliveryDays: carrier.deliveryDays,
+          rating: carrier.rating,
           receivedAt: shipment.publishedAt + carrier.delayMs,
           risk,
           level,
@@ -161,8 +189,9 @@ export function offersFor(shipment: Shipment, now: number): Offer[] {
 }
 
 export function expectedOfferCount(shipment: Shipment) {
-  const candidates = shipment.importedOffers?.length ? shipment.importedOffers : carriers;
-  return candidates.filter(matchesDeliveryDeadline(shipment.maxDeliveryDays)).length;
+  return shipment.importedOffers?.length
+    ? shipment.importedOffers.filter(matchesDeliveryDeadline(shipment.maxDeliveryDays)).length
+    : eligibleCarriers(shipment).length;
 }
 
 export function formatMoney(value: number) {

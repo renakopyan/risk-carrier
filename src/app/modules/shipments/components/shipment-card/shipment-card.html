@@ -12,6 +12,9 @@
     </h2>
     <p class="muted">
       {{ cargo.cargo }} · {{ cargo.weightT }} т
+      @if (cargo.cargoType; as type) {
+        · {{ cargoTypeLabels[type] }}
+      }
       @if (cargo.maxDeliveryDays !== undefined) {
         · до {{ cargo.maxDeliveryDays }} дн.
       }

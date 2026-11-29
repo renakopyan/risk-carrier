@@ -25,6 +25,12 @@
     </header>
 
     <dl class="panel cargo-summary">
+      @if (data.shipment.cargoType; as type) {
+        <div>
+          <dt>Тип груза</dt>
+          <dd>{{ cargoTypeLabels[type] }}</dd>
+        </div>
+      }
       <div>
         <dt>Вес груза</dt>
         <dd>{{ data.shipment.weightT }} т</dd>
@@ -111,8 +117,12 @@
         <div class="panel offer-empty">
           <h3>Нет подходящих откликов</h3>
           <p class="muted">
-            Ни один учебный перевозчик не укладывается в указанный срок. Попробуйте указать больший
-            срок.
+            @if (data.shipment.cargoType; as type) {
+              Нет учебных откликов для типа «{{ cargoTypeLabels[type] }}» на указанный срок.
+            } @else {
+              Ни один учебный перевозчик не укладывается в указанный срок.
+            }
+            Попробуйте увеличить максимальный срок доставки.
           </p>
           <a class="btn" routerLink="/orders/new">Разместить новый груз</a>
         </div>
