@@ -33,12 +33,56 @@
       <div class="page-heading">
         <div>
           <h2 id="offers">Отклики перевозчиков</h2>
-          <p>Сначала предложения с меньшим риском, при равном риске — с меньшей ставкой.</p>
+          <span class="offer-count" role="status"
+            >Отклики · {{ data.offers.length
+            }}{{ data.shipment.selected ? '' : ' из ' + total(data.shipment) }}</span
+          >
         </div>
-        <span class="offer-count" role="status"
-          >Отклики · {{ data.offers.length
-          }}{{ data.shipment.selected ? '' : ' из ' + total(data.shipment) }}</span
-        >
+        <div #sortDropdown class="offer-sort">
+          <span id="offer-sort-label">Сортировка</span>
+          <div class="offer-sort-control">
+            <button
+              #sortTrigger
+              id="offer-sort"
+              type="button"
+              class="btn offer-sort-trigger"
+              aria-labelledby="offer-sort-label offer-sort-value"
+              aria-haspopup="menu"
+              aria-controls="offer-sort-menu"
+              [attr.aria-expanded]="sortMenuOpen()"
+              (click)="toggleSortMenu(sortMenu)"
+              (keydown)="handleSortTriggerKey($event, sortMenu)"
+            >
+              <span id="offer-sort-value">{{ sortLabels[sortOrder()] }}</span>
+              <rc-icon class="offer-sort-chevron" name="chevron" />
+            </button>
+            <div
+              #sortMenu
+              id="offer-sort-menu"
+              class="offer-sort-menu"
+              role="menu"
+              aria-labelledby="offer-sort-label"
+              [hidden]="!sortMenuOpen()"
+              (keydown)="handleSortMenuKey($event, sortMenu, sortTrigger)"
+            >
+              @for (option of sortOptions; track option) {
+                <button
+                  type="button"
+                  class="offer-sort-option"
+                  role="menuitemradio"
+                  tabindex="-1"
+                  [attr.aria-checked]="sortOrder() === option"
+                  (click)="selectSortOrder(option, sortTrigger)"
+                >
+                  <span>{{ sortLabels[option] }}</span>
+                  @if (sortOrder() === option) {
+                    <rc-icon name="check" />
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        </div>
       </div>
       @if (error()) {
         <p class="alert danger" role="alert">{{ error() }}</p>
@@ -55,7 +99,7 @@
       }
 
       <div class="offer-list">
-        @for (offer of data.offers; track offer.id) {
+        @for (offer of sortedOffers(); track offer.id) {
           <rc-offer-card
             [proposal]="offer"
             [selectedOfferId]="data.shipment.selected?.offerId"

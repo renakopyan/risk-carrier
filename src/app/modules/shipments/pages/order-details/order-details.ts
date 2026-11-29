@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
@@ -7,21 +16,112 @@ import { expectedOfferCount, formatMoney, type Offer } from '../../services/ship
 import { Icon } from '../../../../shared/ui/icon';
 import { Modal } from '../../../../shared/ui/modal';
 
+const sortLabels = {
+  risk: 'Сначала с меньшим риском',
+  price: 'Сначала дешевле',
+};
+
+type SortOrder = keyof typeof sortLabels;
+
 @Component({
   imports: [RouterLink, Icon, Modal, OfferCard],
   templateUrl: './order-details.html',
   styleUrl: './order-details.css',
+  host: { '(document:pointerdown)': 'dismissSortMenuOutside($event.target)' },
 })
 export class OrderDetailsPage {
+  private readonly injector = inject(Injector);
   private readonly store = inject(ShipmentStore);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
+  private readonly sortDropdown = viewChild<ElementRef<HTMLElement>>('sortDropdown');
   protected readonly row = computed(() =>
     this.store.rowsWithOffers().find(({ shipment }) => shipment.id === this.params().get('id')),
   );
+  protected readonly sortLabels = sortLabels;
+  protected readonly sortOptions: SortOrder[] = ['risk', 'price'];
+  protected readonly sortOrder = signal<SortOrder>('risk');
+  protected readonly sortMenuOpen = signal(false);
+  protected readonly sortedOffers = computed(() => {
+    const offers = this.row()?.offers ?? [];
+    return this.sortOrder() === 'price' ? [...offers].sort((a, b) => a.price - b.price) : offers;
+  });
   protected readonly selection = signal<Offer | null>(null);
   protected readonly error = signal('');
   protected readonly money = formatMoney;
   protected readonly total = expectedOfferCount;
+
+  protected toggleSortMenu(menu: HTMLElement) {
+    if (this.sortMenuOpen()) {
+      this.sortMenuOpen.set(false);
+      return;
+    }
+    this.openSortMenu(menu, this.sortOptions.indexOf(this.sortOrder()));
+  }
+
+  protected handleSortTriggerKey(event: KeyboardEvent, menu: HTMLElement) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.openSortMenu(menu, event.key === 'ArrowDown' ? 0 : this.sortOptions.length - 1);
+    }
+  }
+
+  protected handleSortMenuKey(event: KeyboardEvent, menu: HTMLElement, trigger: HTMLButtonElement) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.sortMenuOpen.set(false);
+      trigger.focus();
+      return;
+    }
+    if (event.key === 'Tab') {
+      this.sortMenuOpen.set(false);
+      return;
+    }
+
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('button')];
+    const current = items.findIndex((item) => item === event.target);
+    const last = items.length - 1;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = current === last ? 0 : current + 1;
+        break;
+      case 'ArrowUp':
+        next = current <= 0 ? last : current - 1;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = last;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    items[next]?.focus();
+  }
+
+  protected selectSortOrder(order: SortOrder, trigger: HTMLButtonElement) {
+    this.sortOrder.set(order);
+    this.sortMenuOpen.set(false);
+    trigger.focus();
+  }
+
+  protected dismissSortMenuOutside(target: EventTarget | null) {
+    if (
+      this.sortMenuOpen() &&
+      (!(target instanceof Node) || !this.sortDropdown()?.nativeElement.contains(target))
+    ) {
+      this.sortMenuOpen.set(false);
+    }
+  }
+
+  private openSortMenu(menu: HTMLElement, index: number) {
+    this.sortMenuOpen.set(true);
+    afterNextRender(() => menu.querySelectorAll<HTMLButtonElement>('button')[index]?.focus(), {
+      injector: this.injector,
+    });
+  }
 
   protected choose(offer: Offer) {
     this.error.set('');
