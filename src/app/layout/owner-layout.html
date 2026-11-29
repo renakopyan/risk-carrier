@@ -1,0 +1,32 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/orders" aria-label="RiskCarrier — мои грузы">
+      <img src="brand.svg" width="36" height="36" alt="" />
+      <span>Risk<span class="brand-accent">Carrier</span></span>
+    </a>
+    <nav aria-label="Разделы приложения">
+      <a routerLink="/orders" routerLinkActive="nav-active" ariaCurrentWhenActive="page">
+        <rc-icon name="box" /><span>Мои грузы</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="demo-state"><span></span> Демо-среда</div>
+      <div class="profile">
+        <span class="avatar" aria-hidden="true">АИ</span>
+        <div class="profile-details">
+          <strong>{{ account.name }}</strong><small>Владелец груза</small>
+        </div>
+        <button
+          class="icon-button exit"
+          type="button"
+          aria-label="Выйти из аккаунта"
+          title="Выйти из аккаунта"
+          (click)="exit()"
+        >
+          <rc-icon name="logout" />
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div class="workspace"><router-outlet /></div>
+</div>

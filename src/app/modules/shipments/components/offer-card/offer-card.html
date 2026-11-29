@@ -1,0 +1,42 @@
+@let offer = proposal();
+
+<article class="panel offer-card" [class.selected-card]="selected()">
+  <div class="offer-head">
+    <span class="carrier-icon"><rc-icon name="truck" /></span>
+    <div>
+      <h3>{{ offer.carrier }}</h3>
+      <p class="offer-price">{{ money(offer.price) }}</p>
+    </div>
+  </div>
+  <div class="risk-section">
+    <p>Риск недобросовестности</p>
+    <div class="risk-value">
+      @if (offer.level; as level) {
+        <span class="badge" [attr.data-tone]="level">{{ labels[level] }}</span>
+        <strong>{{ offer.risk }} / 100</strong>
+      } @else {
+        <span class="muted">Нет сохранённой оценки</span>
+      }
+    </div>
+  </div>
+  <details class="factors">
+    <summary>Факторы риска</summary>
+    <ul>
+      @for (factor of offer.factors; track $index) {
+        <li>{{ factor }}</li>
+      }
+    </ul>
+  </details>
+  @if (selected()) {
+    <span class="chosen"><rc-icon name="check" /> Выбранный перевозчик</span>
+  } @else if (!selectedOfferId()) {
+    <button
+      class="btn"
+      type="button"
+      (click)="chooseOffer.emit(offer)"
+      [attr.aria-label]="'Выбрать ' + offer.carrier"
+    >
+      Выбрать перевозчика
+    </button>
+  }
+</article>

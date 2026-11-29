@@ -1,0 +1,31 @@
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+  padding: 20px;
+}
+.form-wide {
+  grid-column: 1 / -1;
+}
+.form-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.form-actions {
+  display: flex;
+  justify-content: end;
+  gap: 9px;
+  padding: 15px 20px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 480px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-grid,
+  .form-actions {
+    padding-inline: 14px;
+  }
+}

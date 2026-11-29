@@ -1,0 +1,91 @@
+<main class="page">
+  <a class="back-link" routerLink="/orders"><rc-icon name="back" /> Мои грузы</a>
+
+  @if (row(); as data) {
+    <header class="page-heading">
+      <div>
+        <h1 class="route-title">
+          {{ data.shipment.from }} <rc-icon name="arrow" /> {{ data.shipment.to }}
+        </h1>
+        <p>{{ data.shipment.cargo }}</p>
+      </div>
+      @if (data.shipment.selected) {
+        <span class="badge" data-tone="low"><rc-icon name="check" /> Перевозчик выбран</span>
+      }
+    </header>
+
+    <dl class="panel cargo-summary">
+      <div>
+        <dt>Вес груза</dt>
+        <dd>{{ data.shipment.weightT }} т</dd>
+      </div>
+      <div>
+        <dt>Бюджет</dt>
+        <dd>{{ money(data.shipment.targetPrice) }}</dd>
+      </div>
+      <div>
+        <dt>Номер груза</dt>
+        <dd>{{ data.shipment.id }}</dd>
+      </div>
+    </dl>
+
+    <section class="offer-section" aria-labelledby="offers">
+      <div class="page-heading">
+        <div>
+          <h2 id="offers">Отклики перевозчиков</h2>
+          <p>Сначала предложения с меньшим риском, при равном риске — с меньшей ставкой.</p>
+        </div>
+        <span class="offer-count" role="status"
+          >Отклики · {{ data.offers.length
+          }}{{ data.shipment.selected ? '' : ' из ' + total(data.shipment) }}</span
+        >
+      </div>
+      @if (error()) {
+        <p class="alert danger" role="alert">{{ error() }}</p>
+      }
+      @if (!data.shipment.selected && data.offers.length < total(data.shipment)) {
+        <div class="alert waiting">
+          <span class="live-dot"></span>
+          {{
+            data.offers.length
+              ? 'Ещё поступают учебные отклики.'
+              : 'Груз опубликован. Ожидаем первый учебный отклик.'
+          }}
+        </div>
+      }
+
+      <div class="offer-list">
+        @for (offer of data.offers; track offer.id) {
+          <rc-offer-card
+            [proposal]="offer"
+            [selectedOfferId]="data.shipment.selected?.offerId"
+            (chooseOffer)="choose($event)"
+          />
+        }
+      </div>
+      @if (data.offers.length) {
+        <p class="muted risk-note">
+          Учебная оценка по шкале от 0 до 100. Чем выше балл, тем выше риск.
+        </p>
+      }
+    </section>
+
+    @if (selection(); as offer) {
+      <rc-modal title="Выбрать перевозчика" (dismiss)="selection.set(null)">
+        <p class="modal-copy">{{ offer.carrier }} · {{ money(offer.price) }}</p>
+        @if (offer.level === 'high') {
+          <p class="alert warning">Учебная оценка показывает высокий риск.</p>
+        }
+        <div class="modal-actions">
+          <button class="btn" type="button" (click)="selection.set(null)">Отмена</button>
+          <button class="btn primary" type="button" (click)="confirm(offer)">
+            Подтвердить выбор
+          </button>
+        </div>
+      </rc-modal>
+    }
+  } @else {
+    <header class="page-heading"><h1>Груз не найден</h1></header>
+    <p class="muted">Откройте список «Мои грузы», чтобы выбрать опубликованный груз.</p>
+  }
+</main>

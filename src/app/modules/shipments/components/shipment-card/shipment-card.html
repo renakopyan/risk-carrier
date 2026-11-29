@@ -1,0 +1,37 @@
+@let cargo = shipment();
+
+<article class="panel shipment-card">
+  <div>
+    <p class="shipment-meta">
+      {{ cargo.id === 'RC-DEMO' ? 'Пример груза' : date(cargo.publishedAt) }}
+    </p>
+    <h2>
+      <a [routerLink]="['/orders', cargo.id]" class="shipment-link">
+        {{ cargo.from }} <rc-icon name="arrow" /> {{ cargo.to }}
+      </a>
+    </h2>
+    <p class="muted">{{ cargo.cargo }} · {{ cargo.weightT }} т</p>
+  </div>
+  <dl class="shipment-numbers">
+    <div>
+      <dt>Бюджет</dt>
+      <dd>{{ money(cargo.targetPrice) }}</dd>
+    </div>
+    <div>
+      <dt>Отклики</dt>
+      <dd>{{ offerCount() }}</dd>
+    </div>
+  </dl>
+  <div class="shipment-tail">
+    <span class="badge" [attr.data-tone]="cargo.selected ? 'low' : 'neutral'">
+      {{ cargo.selected ? 'Перевозчик выбран' : 'Идёт подбор' }}
+    </span>
+    <a
+      class="icon-button"
+      [routerLink]="['/orders', cargo.id]"
+      [attr.aria-label]="'Смотреть отклики на груз ' + cargo.from + ' — ' + cargo.to"
+    >
+      <rc-icon name="chevron" />
+    </a>
+  </div>
+</article>

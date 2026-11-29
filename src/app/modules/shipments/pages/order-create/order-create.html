@@ -1,0 +1,91 @@
+<main class="page narrow">
+  <a class="back-link" routerLink="/orders"><rc-icon name="back" /> Мои грузы</a>
+  <header class="page-heading">
+    <div>
+      <h1>Разместить груз</h1>
+      <p>Укажите маршрут, вес груза и бюджет перевозки.</p>
+    </div>
+  </header>
+  <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="from">Город погрузки</label>
+        <input
+          id="from"
+          formControlName="from"
+          placeholder="Санкт-Петербург"
+          maxlength="80"
+          [attr.aria-invalid]="!!errors().from"
+          [attr.aria-describedby]="errors().from ? 'from-error' : null"
+        />
+        @if (errors().from; as error) {
+          <small class="field-error" id="from-error">{{ error }}</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="to">Город выгрузки</label>
+        <input
+          id="to"
+          formControlName="to"
+          placeholder="Москва"
+          maxlength="80"
+          [attr.aria-invalid]="!!errors().to"
+          [attr.aria-describedby]="errors().to ? 'to-error' : null"
+        />
+        @if (errors().to; as error) {
+          <small class="field-error" id="to-error">{{ error }}</small>
+        }
+      </div>
+      <div class="form-field form-wide">
+        <label for="cargo">Описание груза</label>
+        <textarea
+          id="cargo"
+          rows="3"
+          formControlName="cargo"
+          placeholder="Например, бытовая химия на паллетах"
+          maxlength="250"
+          [attr.aria-invalid]="!!errors().cargo"
+          [attr.aria-describedby]="errors().cargo ? 'cargo-error' : null"
+        ></textarea>
+        @if (errors().cargo; as error) {
+          <small class="field-error" id="cargo-error">{{ error }}</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="weightT">Вес, т</label>
+        <input
+          id="weightT"
+          type="number"
+          step="any"
+          formControlName="weightT"
+          placeholder="12"
+          [attr.aria-invalid]="!!errors().weightT"
+          [attr.aria-describedby]="errors().weightT ? 'weight-error' : null"
+        />
+        @if (errors().weightT; as error) {
+          <small class="field-error" id="weight-error">{{ error }}</small>
+        }
+      </div>
+      <div class="form-field">
+        <label for="targetPrice">Бюджет, ₽</label>
+        <input
+          id="targetPrice"
+          type="number"
+          formControlName="targetPrice"
+          placeholder="85 000"
+          [attr.aria-invalid]="!!errors().targetPrice"
+          [attr.aria-describedby]="errors().targetPrice ? 'price-error' : null"
+        />
+        @if (errors().targetPrice; as error) {
+          <small class="field-error" id="price-error">{{ error }}</small>
+        }
+      </div>
+    </div>
+    <div class="form-actions">
+      <a class="btn" routerLink="/orders">Отмена</a>
+      <button type="submit" class="btn primary" [disabled]="submitting()">
+        <rc-icon name="plus" /> Опубликовать груз
+      </button>
+    </div>
+  </form>
+</main>

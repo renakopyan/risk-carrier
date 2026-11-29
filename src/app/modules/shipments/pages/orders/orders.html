@@ -1,0 +1,15 @@
+<main class="page">
+  <header class="page-heading">
+    <div>
+      <h1>Мои грузы</h1>
+      <p>Размещайте грузы и сравнивайте предложения перевозчиков.</p>
+    </div>
+    <a class="btn primary" routerLink="/orders/new"><rc-icon name="plus" /> Разместить груз</a>
+  </header>
+
+  <section class="shipment-list" aria-label="Размещённые грузы">
+    @for (row of rows(); track row.shipment.id) {
+      <rc-shipment-card [shipment]="row.shipment" [offerCount]="row.offers.length" />
+    }
+  </section>
+</main>

@@ -1,0 +1,68 @@
+<main class="login-layout">
+  <section class="login-side">
+    <div class="brand login-brand">
+      <img src="brand.svg" width="42" height="42" alt="" />
+      <span>Risk<span class="brand-accent">Carrier</span></span>
+    </div>
+    <div class="login-body">
+      <h1>Вход в систему</h1>
+      <p class="lead">Размещайте грузы и сравнивайте отклики перевозчиков.</p>
+      @if (error()) {
+        <div class="alert danger" role="alert">{{ error() }}</div>
+      }
+      <form [formGroup]="form" (ngSubmit)="signIn()" novalidate>
+        <label for="email">Электронная почта</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="name@company.ru"
+          autocomplete="username"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error">Введите корректный адрес электронной почты.</small>
+        }
+        <label for="password">Пароль</label>
+        <div class="password-field">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="Введите пароль"
+            autocomplete="current-password"
+            [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          />
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <rc-icon [name]="showPassword() ? 'eyeOff' : 'eye'" />
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">Введите пароль.</small>
+        }
+        <button class="btn primary login-submit" type="submit">
+          Войти <rc-icon name="arrow" />
+        </button>
+      </form>
+
+      <div class="demo-entry">
+        <button class="btn demo-role" type="button" (click)="signIn(true)">
+          <rc-icon name="truck" /> Войти как владелец груза
+        </button>
+      </div>
+    </div>
+    <p class="login-footer"><span class="live-dot"></span> Демо-среда · учебные данные</p>
+  </section>
+
+  <aside class="login-visual" aria-label="Грузовик на лесной трассе">
+    <div class="login-visual-copy">
+      <h2>Оценка рисков<br />грузоперевозок</h2>
+      <p>Сравните ставки и посмотрите, какие факторы влияют на риск недобросовестности.</p>
+    </div>
+  </aside>
+</main>

@@ -1,0 +1,38 @@
+.route-title {
+  color: var(--ink);
+}
+.route-title rc-icon {
+  display: inline-flex;
+  vertical-align: -0.09em;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.12em;
+  color: #5c7b6a;
+}
+.cargo-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 12px 18px;
+  padding: 16px 20px;
+}
+.offer-section {
+  display: grid;
+  gap: 16px;
+}
+.offer-count {
+  font-size: 0.87rem;
+  color: var(--green);
+  font-weight: 650;
+}
+.offer-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  align-items: start;
+  gap: 13px;
+}
+.offer-list:empty {
+  display: none;
+}
+.risk-note {
+  font-size: 0.82rem;
+}

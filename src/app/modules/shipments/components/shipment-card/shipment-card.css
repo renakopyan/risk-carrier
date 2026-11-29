@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.shipment-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(120px, 0.9fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 20px;
+}
+.shipment-meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.shipment-card h2 {
+  margin: 5px 0 3px;
+}
+.shipment-card p {
+  overflow-wrap: anywhere;
+}
+.shipment-link {
+  color: var(--green);
+}
+.shipment-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.shipment-link rc-icon {
+  display: inline-flex;
+  vertical-align: -0.09em;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.12em;
+  color: #5c7b6a;
+}
+.shipment-numbers,
+.shipment-tail {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.shipment-numbers {
+  flex-wrap: wrap;
+}
+.shipment-tail {
+  justify-content: end;
+}
+
+@media (max-width: 900px) {
+  .shipment-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .shipment-card > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .shipment-card {
+    padding: 15px;
+    gap: 12px;
+  }
+  .shipment-tail,
+  .shipment-numbers {
+    gap: 8px;
+  }
+  .shipment-tail {
+    flex-wrap: wrap;
+  }
+}

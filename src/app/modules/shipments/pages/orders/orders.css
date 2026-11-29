@@ -1,0 +1,4 @@
+.shipment-list {
+  display: grid;
+  gap: 13px;
+}
