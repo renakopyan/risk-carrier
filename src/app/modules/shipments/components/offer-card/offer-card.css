@@ -35,8 +35,7 @@
   font-weight: 700;
   margin-top: 2px;
 }
-.offer-delivery,
-.offer-rating {
+.offer-delivery {
   color: var(--muted);
   font-size: 0.84rem;
   margin-top: 2px;

@@ -1,8 +1,10 @@
 import {
+  cargoTypeLabels,
   expectedOfferCount,
   normalizeCargo,
   offersFor,
   validateCargo,
+  type CargoType,
   type Shipment,
 } from './shipments';
 
@@ -30,43 +32,52 @@ describe('Грузы и отклики', () => {
     expect(validateCargo({ ...shipment, maxDeliveryDays: 1 }).maxDeliveryDays).toBeUndefined();
   });
 
-  it('показывает отклики по мере поступления и сортирует по возрастанию риска', () => {
-    expect(offersFor(shipment, 2_999)).toEqual([]);
-    expect(offersFor(shipment, 7_000).map((offer) => offer.level)).toEqual(['low', 'high']);
-    const offers = offersFor(shipment, 12_000);
-    expect(offers.map((offer) => offer.level)).toEqual(['low', 'medium', 'high']);
-    expect(offers[2]?.price).toBeLessThan(offers[0]!.price);
+  it('показывает по одному отклику каждые пять секунд и ограничивает их количество', () => {
+    expect(expectedOfferCount(shipment)).toBe(5);
+    for (let count = 1; count <= 5; count++) {
+      const receivedAt = count * 5_000;
+      expect(offersFor(shipment, receivedAt - 1)).toHaveLength(count - 1);
+      expect(offersFor(shipment, receivedAt)).toHaveLength(count);
+    }
+    expect(offersFor(shipment, 60_000).map(({ id }) => id)).toEqual([
+      'trail',
+      'relief',
+      'meridian',
+      'vector',
+      'turn',
+    ]);
   });
 
-  it('не добавляет поздние отклики после выбора', () => {
-    const selected = { ...shipment, selected: { offerId: 'trail', at: 3_000 } };
-    expect(offersFor(selected, 20_000).map((offer) => offer.id)).toEqual(['trail']);
+  it('останавливает поступление откликов после выбора', () => {
+    const selected = { ...shipment, selected: { offerId: 'trail', at: 5_000 } };
+    expect(offersFor(selected, 60_000)).toEqual(offersFor(shipment, 5_000));
   });
 
-  it('оставляет отклики в пределах срока и считает только те, которые могут поступить', () => {
-    const withinTwoDays = { ...shipment, maxDeliveryDays: 2 };
-    expect(expectedOfferCount(withinTwoDays)).toBe(1);
-    expect(offersFor(withinTwoDays, 2_999)).toEqual([]);
-    expect(offersFor(withinTwoDays, 12_000)).toMatchObject([{ id: 'trail', deliveryDays: 2 }]);
-
-    const withinOneDay = { ...shipment, maxDeliveryDays: 1 };
-    expect(expectedOfferCount(withinOneDay)).toBe(0);
-    expect(offersFor(withinOneDay, 12_000)).toEqual([]);
+  it('сохраняет отклик, выбранный по прежнему расписанию', () => {
+    const selected = { ...shipment, selected: { offerId: 'cascade', at: 1_000 } };
+    expect(offersFor(selected, 60_000)).toMatchObject([{ id: 'cascade', receivedAt: 1_000 }]);
   });
 
-  it('меняет выдачу при смене типа груза и одновременно учитывает срок', () => {
-    const general: Shipment = { ...shipment, cargoType: 'general', maxDeliveryDays: 4 };
-    const perishable: Shipment = { ...general, cargoType: 'perishable' };
+  it.each(Object.keys(cargoTypeLabels) as CargoType[])(
+    'подбирает пять предложений в пределах срока для типа %s',
+    (cargoType) => {
+      for (const maxDeliveryDays of [1, 2, 3, 4]) {
+        const cargo = { ...shipment, cargoType, maxDeliveryDays };
+        const offers = offersFor(cargo, 25_000);
+        expect(expectedOfferCount(cargo)).toBe(5);
+        expect(offers).toHaveLength(5);
+        expect(new Set(offers.map(({ id }) => id)).size).toBe(5);
+        expect(offers.every(({ deliveryDays }) => deliveryDays! <= maxDeliveryDays)).toBe(true);
+      }
+    },
+  );
 
-    expect(expectedOfferCount(general)).toBe(3);
-    expect(offersFor(general, 12_000)).toHaveLength(3);
-    expect(expectedOfferCount(perishable)).toBe(1);
-    expect(offersFor(perishable, 11_999)).toEqual([]);
-    expect(offersFor(perishable, 12_000).map((offer) => offer.id)).toEqual(['vector']);
+  it('добавляет обычных перевозчиков только для подходящих типов и сроков', () => {
+    const oversized: Shipment = { ...shipment, cargoType: 'oversized', maxDeliveryDays: 4 };
+    expect(offersFor(oversized, 25_000).map(({ id }) => id)).toContain('turn');
 
-    const shorterDeadline = { ...perishable, maxDeliveryDays: 2 };
-    expect(expectedOfferCount(shorterDeadline)).toBe(0);
-    expect(offersFor(shorterDeadline, 12_000)).toEqual([]);
+    const short = { ...oversized, maxDeliveryDays: 2 };
+    expect(offersFor(short, 25_000).map(({ id }) => id)).not.toContain('turn');
   });
 
   it('сохраняет импортированные отклики без срока у ранее созданного груза', () => {

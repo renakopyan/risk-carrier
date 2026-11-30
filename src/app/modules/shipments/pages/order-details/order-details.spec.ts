@@ -23,7 +23,7 @@ describe('Экран откликов', () => {
     expect(riskOption.getAttribute('aria-checked')).toBe('true');
     expect(firstCarrier()).toBe('Тралмакс Логистик');
     expect(page.querySelector('.offer-delivery')?.textContent?.trim()).toBe('Доставка за 2 дн.');
-    expect(page.querySelector('.offer-rating')?.textContent?.trim()).toBe('Рейтинг 4,8 из 5');
+    expect(page.querySelector('.risk-value strong')?.textContent?.trim()).toBe('8 / 100');
 
     sortControl.click();
     harness.detectChanges();
@@ -37,7 +37,7 @@ describe('Экран откликов', () => {
     expect(sortControl.textContent?.trim()).toBe('Сначала дешевле');
     expect(document.activeElement).toBe(sortControl);
     expect(firstCarrier()).toBe('Грузоворот-77');
-    expect(page.querySelector('.offer-rating')?.textContent?.trim()).toBe('Рейтинг 3,6 из 5');
+    expect(page.querySelector('.risk-value strong')?.textContent?.trim()).toBe('99 / 100');
 
     sortControl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     harness.detectChanges();
@@ -64,7 +64,7 @@ describe('Экран откликов', () => {
     expect(menu.hidden).toBe(true);
   });
 
-  it('объясняет пустую выдачу с учётом типа груза и срока', async () => {
+  it('показывает ожидание первого из пяти откликов после публикации', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'orders', children: shipmentsRoutes }])],
     });
@@ -97,20 +97,18 @@ describe('Экран откликов', () => {
     harness.detectChanges();
 
     const details = harness.routeNativeElement!;
-    expect(details.querySelector('.offer-empty h3')?.textContent).toBe('Нет подходящих откликов');
-    expect(details.querySelector('.offer-empty p')?.textContent).toContain('«Скоропортящийся»');
-    expect(details.querySelector('.offer-empty p')?.textContent).toContain(
-      'увеличить максимальный срок',
-    );
+    expect(details.querySelector('.offer-count')?.textContent?.trim()).toBe('Отклики · 0 из 5');
     expect(details.querySelector('.cargo-summary')?.textContent).toContain('2 дн.');
     expect(details.querySelector('.cargo-summary')?.textContent).toContain('Скоропортящийся');
-    expect(details.querySelector('.waiting, .offer-card, #offer-sort')).toBeNull();
-    expect(details.querySelector('.offer-empty a')?.textContent).toBe('Разместить новый груз');
+    expect(details.querySelector('.offer-empty, .offer-card')).toBeNull();
+    expect(details.querySelector('.waiting')?.textContent).toContain(
+      'Ожидаем первый учебный отклик.',
+    );
 
     await harness.navigateByUrl('/orders');
     expect(
       harness.routeNativeElement?.querySelector('.shipment-card .badge')?.textContent?.trim(),
-    ).toBe('Нет подходящих откликов');
+    ).toBe('Идёт подбор');
     expect(harness.routeNativeElement?.querySelector('.shipment-card')?.textContent).toContain(
       'Скоропортящийся',
     );

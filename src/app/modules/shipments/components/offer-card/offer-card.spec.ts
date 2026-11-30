@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Offer } from '../../services/shipments';
 import { OfferCard } from './offer-card';
 
-it('показывает подпись для старого отклика без рейтинга', () => {
+it('показывает подсказки о сроке и риске для старого отклика', () => {
   const offer: Offer = {
     id: 'legacy',
     carrier: 'Учебный перевозчик',
@@ -16,7 +16,10 @@ it('показывает подпись для старого отклика б�
   fixture.componentRef.setInput('proposal', offer);
   fixture.detectChanges();
 
-  expect(fixture.nativeElement.querySelector('.offer-rating').textContent.trim()).toBe(
-    'Рейтинг не указан',
+  expect(fixture.nativeElement.querySelector('.offer-delivery').textContent.trim()).toBe(
+    'Срок доставки не указан',
+  );
+  expect(fixture.nativeElement.querySelector('.risk-value').textContent.trim()).toBe(
+    'Нет сохранённой оценки',
   );
 });
