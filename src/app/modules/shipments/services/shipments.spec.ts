@@ -95,3 +95,33 @@ describe('Грузы и отклики', () => {
     expect(offersFor(imported, 12_000)).toEqual([importedOffer]);
   });
 });
+
+describe('Границы допустимых параметров груза', () => {
+  const validCargo = {
+    ...shipment,
+    cargoType: 'general',
+    maxDeliveryDays: 1,
+  } as const;
+
+  it.each([0, 25.01, Number.NaN, Number.POSITIVE_INFINITY])(
+    'отклоняет недопустимый вес %s',
+    (weightT) => {
+      expect(validateCargo({ ...validCargo, weightT })).toEqual({
+        weightT: 'Укажите вес больше 0 и не более 25 т.',
+      });
+    },
+  );
+
+  it.each([999, 5_000_001, Number.NaN])('отклоняет недопустимый бюджет %s', (targetPrice) => {
+    expect(validateCargo({ ...validCargo, targetPrice })).toEqual({
+      targetPrice: 'Укажите бюджет от 1 000 до 5 000 000 ₽.',
+    });
+  });
+
+  it.each([
+    { weightT: 0.1, targetPrice: 1000 },
+    { weightT: 25, targetPrice: 5_000_000 },
+  ])('принимает допустимый вес и граничный бюджет $targetPrice', (limits) => {
+    expect(validateCargo({ ...validCargo, ...limits })).toEqual({});
+  });
+});
