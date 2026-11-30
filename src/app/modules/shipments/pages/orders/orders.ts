@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ShipmentCard } from '../../components/shipment-card/shipment-card';
 import { ShipmentStore } from '../../services/shipment-store';
@@ -17,6 +17,6 @@ export class OrdersPage {
   protected readonly importError = this.store.importError;
 
   constructor() {
-    this.store.watch(inject(DestroyRef));
+    void this.store.refresh();
   }
 }

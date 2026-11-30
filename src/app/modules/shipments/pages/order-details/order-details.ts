@@ -1,15 +1,15 @@
 import {
   afterNextRender,
   Component,
-  DestroyRef,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
 import { ShipmentStore } from '../../services/shipment-store';
@@ -25,6 +25,8 @@ const sortLabels = {
 
 type SortOrder = keyof typeof sortLabels;
 
+const offerRefreshDelayMs = 5_000;
+
 @Component({
   imports: [RouterLink, Icon, Modal, OfferCard],
   templateUrl: './order-details.html',
@@ -37,9 +39,11 @@ export class OrderDetailsPage {
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
   private readonly sortDropdown = viewChild<ElementRef<HTMLElement>>('sortDropdown');
-  protected readonly row = computed(() =>
-    this.store.rowsWithOffers().find(({ shipment }) => shipment.id === this.params().get('id')),
-  );
+  private readonly detail = rxResource({
+    params: () => this.params().get('id') ?? undefined,
+    stream: ({ params: id }) => this.store.getShipment(id),
+  });
+  protected readonly row = computed(() => (this.detail.hasValue() ? this.detail.value() : null));
   protected readonly sortLabels = sortLabels;
   protected readonly sortOptions: SortOrder[] = ['risk', 'price'];
   protected readonly sortOrder = signal<SortOrder>('risk');
@@ -52,13 +56,29 @@ export class OrderDetailsPage {
   protected readonly deletingShipmentId = signal<string | null>(null);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
-  protected readonly hasLoaded = this.store.hasLoaded;
-  protected readonly loadError = this.store.loadError;
+  protected readonly hasLoaded = computed(() => !this.detail.isLoading());
+  protected readonly loadError = computed(() => {
+    const error = this.detail.error();
+    return error ? apiErrorMessage(error.cause ?? error, 'Не удалось загрузить груз.') : '';
+  });
   protected readonly money = formatMoney;
   protected readonly cargoTypeLabels = cargoTypeLabels;
 
   constructor() {
-    this.store.watch(inject(DestroyRef));
+    effect((onCleanup) => {
+      const row = this.row();
+      if (
+        !row ||
+        this.detail.isLoading() ||
+        this.saving() ||
+        row.shipment.selected ||
+        row.offers.length >= row.expectedOffers
+      ) {
+        return;
+      }
+      const timer = window.setTimeout(() => this.detail.reload(), offerRefreshDelayMs);
+      onCleanup(() => window.clearTimeout(timer));
+    });
   }
 
   protected toggleSortMenu(menu: HTMLElement) {
@@ -145,9 +165,13 @@ export class OrderDetailsPage {
     this.saving.set(true);
     this.error.set('');
     try {
-      await this.store.select(row.shipment.id, offer.id);
+      const updated = await this.store.select(row.shipment.id, offer.id);
+      if (this.params().get('id') === updated.shipment.id) this.detail.set(updated);
     } catch (error) {
-      this.error.set(apiErrorMessage(error, 'Не удалось сохранить выбор перевозчика.'));
+      if (this.params().get('id') === row.shipment.id) {
+        this.error.set(apiErrorMessage(error, 'Не удалось сохранить выбор перевозчика.'));
+        this.detail.reload();
+      }
     } finally {
       this.selection.set(null);
       this.saving.set(false);

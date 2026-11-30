@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { catchError, defer, firstValueFrom, of, switchMap, throwError } from 'rxjs';
 import { apiErrorMessage } from '../../../shared/api-error';
 import { readBrowserShipments } from './import-shipments';
 import type { CargoDraft, Offer, Shipment } from './shipments';
@@ -21,6 +21,7 @@ export class ShipmentStore {
   private readonly error = signal('');
   private readonly failedImport = signal('');
   private refreshRequest?: Promise<void>;
+  private importRequest?: Promise<void>;
   private imported = false;
   private revision = 0;
 
@@ -29,10 +30,15 @@ export class ShipmentStore {
   readonly loadError = this.error.asReadonly();
   readonly importError = this.failedImport.asReadonly();
 
-  watch(destroyRef: DestroyRef) {
-    void this.refresh();
-    const timer = window.setInterval(() => void this.refresh(), 1000);
-    destroyRef.onDestroy(() => window.clearInterval(timer));
+  getShipment(shipmentId: string) {
+    return defer(() => this.prepareImport()).pipe(
+      switchMap(() => this.http.get<ShipmentRow>(this.url(shipmentId))),
+      catchError((error: unknown) =>
+        error instanceof HttpErrorResponse && error.status === 404
+          ? of(null)
+          : throwError(() => error),
+      ),
+    );
   }
 
   async publish(draft: CargoDraft): Promise<Shipment> {
@@ -42,15 +48,11 @@ export class ShipmentStore {
   }
 
   async select(shipmentId: string, offerId: string) {
-    try {
-      const row = await firstValueFrom(
-        this.http.put<ShipmentRow>(this.url(shipmentId) + '/selection', { offerId }),
-      );
-      this.upsert(row);
-    } catch (error) {
-      void this.refresh();
-      throw error;
-    }
+    const row = await firstValueFrom(
+      this.http.put<ShipmentRow>(this.url(shipmentId) + '/selection', { offerId }),
+    );
+    this.upsert(row);
+    return row;
   }
 
   async remove(shipmentId: string) {
@@ -59,7 +61,7 @@ export class ShipmentStore {
     this.rows.update((rows) => rows.filter(({ shipment }) => shipment.id !== shipmentId));
   }
 
-  private refresh() {
+  refresh() {
     this.refreshRequest ??= this.load().finally(() => {
       this.refreshRequest = undefined;
     });
@@ -69,7 +71,7 @@ export class ShipmentStore {
   private async load() {
     const revision = this.revision;
     try {
-      if (!this.imported) await this.importBrowserShipments();
+      await this.prepareImport();
       const rows = await firstValueFrom(this.http.get<ShipmentRow[]>(api));
       if (revision === this.revision) {
         this.rows.set(rows);
@@ -83,8 +85,15 @@ export class ShipmentStore {
     }
   }
 
+  private prepareImport() {
+    if (this.imported) return Promise.resolve();
+    this.importRequest ??= this.importBrowserShipments().finally(() => {
+      this.importRequest = undefined;
+    });
+    return this.importRequest;
+  }
+
   private async importBrowserShipments() {
-    if (this.imported) return;
     const shipments = readBrowserShipments();
     if (!shipments.length) {
       this.imported = true;

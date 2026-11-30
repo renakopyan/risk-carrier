@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { onTestFinished } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import type { ShipmentRow } from '../../services/shipment-store';
 import { shipmentsRoutes } from '../../shipments.routes';
 import { OrderDetailsPage } from './order-details';
@@ -51,8 +51,59 @@ function loadShipments(rows: ShipmentRow[]) {
     .flush(rows);
 }
 
+async function loadShipment(id: string, row: ShipmentRow | null) {
+  const http = TestBed.inject(HttpTestingController);
+  const request = await vi.waitFor(() =>
+    http.expectOne({ method: 'GET', url: '/api/shipments/' + id }),
+  );
+  if (row) {
+    request.flush(row);
+  } else {
+    request.flush({ message: 'Груз не найден.' }, { status: 404, statusText: 'Not Found' });
+  }
+}
+
 describe('Экран откликов', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('не опрашивает список и обновляет карточку только до получения всех откликов', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const schedule = vi.spyOn(window, 'setTimeout');
+    onTestFinished(() => {
+      vi.useRealTimers();
+      schedule.mockRestore();
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'orders', children: shipmentsRoutes }]),
+      ],
+    });
+
+    const pending = { ...demo, offers: [demo.offers[0]!] };
+    const harness = await RouterTestingHarness.create('/orders');
+    await harness.fixture.whenStable();
+    loadShipments([pending]);
+    await harness.fixture.whenStable();
+    vi.advanceTimersByTime(10_000);
+    TestBed.inject(HttpTestingController).expectNone({ method: 'GET', url: '/api/shipments' });
+
+    await harness.navigateByUrl('/orders/RC-DEMO');
+    await loadShipment('RC-DEMO', pending);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const offerTimers = () => schedule.mock.calls.filter(([, delay]) => delay === 5_000);
+    expect(offerTimers()).toHaveLength(1);
+    const [refresh] = offerTimers()[0]!;
+    if (typeof refresh !== 'function') throw new Error('Expected an offer refresh callback');
+    refresh();
+    await loadShipment('RC-DEMO', demo);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(offerTimers()).toHaveLength(1);
+    expect(harness.routeNativeElement?.querySelectorAll('.offer-card')).toHaveLength(2);
+  });
 
   it('меняет порядок откликов через меню и поддерживает управление с клавиатуры', async () => {
     TestBed.configureTestingModule({
@@ -63,7 +114,7 @@ describe('Экран откликов', () => {
       ],
     });
     const harness = await RouterTestingHarness.create('/orders/RC-DEMO');
-    loadShipments([demo]);
+    await loadShipment('RC-DEMO', demo);
     await harness.fixture.whenStable();
     harness.detectChanges();
     const page = harness.routeNativeElement!;
@@ -162,8 +213,7 @@ describe('Экран откликов', () => {
       expectedOffers: 0,
     };
     request.flush(row, { status: 201, statusText: 'Created' });
-    await harness.fixture.whenStable();
-    loadShipments([row]);
+    await loadShipment('RC-CREATED', row);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -213,7 +263,7 @@ describe('Экран откликов', () => {
     const shipment = { ...demo.shipment, id: 'RC-DELETE', cargo: 'Тестовый груз для удаления' };
     const url = '/orders/' + shipment.id;
     const harness = await RouterTestingHarness.create(url);
-    loadShipments([{ ...demo, shipment }, demo]);
+    await loadShipment(shipment.id, { ...demo, shipment });
     await harness.fixture.whenStable();
     harness.detectChanges();
     const page = harness.routeNativeElement!;
@@ -245,7 +295,7 @@ describe('Экран откликов', () => {
     expect(harness.routeNativeElement?.textContent).toContain(demo.shipment.cargo);
 
     await harness.navigateByUrl(url);
-    loadShipments([demo]);
+    await loadShipment(shipment.id, null);
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Груз не найден');
