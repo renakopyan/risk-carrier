@@ -1,30 +1,34 @@
-import { Injectable, signal } from '@angular/core';
-import { safeStorage } from '../../../shared/storage/safe-storage';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-const key = 'riskcarrier:shipper:session';
-export const demoAccount = {
-  name: 'Карэн Акопьян',
-  initials: 'КА',
-  email: 'owner@demo.ru',
-  password: 'demo123',
-};
+export const demoCredentials = { email: 'owner@demo.ru', password: 'demo123' };
+
+type Account = { name: string; initials: string; email: string };
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
-  private readonly signedIn = signal(safeStorage.get(key) === demoAccount.email);
-  readonly user = this.signedIn.asReadonly();
+  private readonly http = inject(HttpClient);
+  private readonly account = signal<Account | null>(null);
+  readonly user = this.account.asReadonly();
 
-  signIn(email: string, password: string) {
-    if (email.trim().toLowerCase() !== demoAccount.email || password !== demoAccount.password) {
-      return false;
+  async restore() {
+    try {
+      this.account.set(await firstValueFrom(this.http.get<Account>('/api/session')));
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse && error.status === 401)) throw error;
+      this.account.set(null);
     }
-    safeStorage.set(key, demoAccount.email);
-    this.signedIn.set(true);
-    return true;
+    return this.user();
   }
 
-  signOut() {
-    safeStorage.remove(key);
-    this.signedIn.set(false);
+  async signIn(email: string, password: string) {
+    const user = await firstValueFrom(this.http.post<Account>('/api/session', { email, password }));
+    this.account.set(user);
+  }
+
+  async signOut() {
+    await firstValueFrom(this.http.delete<void>('/api/session'));
+    this.account.set(null);
   }
 }

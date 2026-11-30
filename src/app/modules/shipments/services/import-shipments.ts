@@ -1,6 +1,16 @@
 import type { CargoDraft, Offer, Shipment } from './shipments';
 import { safeStorage } from '../../../shared/storage/safe-storage';
 
+export function readBrowserShipments(): Shipment[] {
+  try {
+    const saved = JSON.parse(safeStorage.get('riskcarrier:shipper:shipments:v1') ?? 'null');
+    if (Array.isArray(saved)) return saved.filter((shipment) => shipment.id !== 'RC-DEMO');
+  } catch {
+    // Try the previous storage format.
+  }
+  return importShipments();
+}
+
 type OldOrder = Omit<CargoDraft, 'maxDeliveryDays'> & {
   id: string;
   createdAt: string;
@@ -29,7 +39,7 @@ const seededNovemberOrders = new Set([
 ]);
 const seededHistory = /^Z-2026(?:05|06|07|08|09|10)-0(?:0[1-9]|[1-8]\d|90)$/;
 
-export function importShipments(): Shipment[] {
+function importShipments(): Shipment[] {
   try {
     const db = JSON.parse(safeStorage.get('riskcarrier:angular:db:v1') ?? 'null') as {
       orders: OldOrder[];

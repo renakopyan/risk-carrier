@@ -45,13 +45,18 @@
         @if (form.controls.password.touched && form.controls.password.invalid) {
           <small class="field-error">Введите пароль.</small>
         }
-        <button class="btn primary login-submit" type="submit">
+        <button class="btn primary login-submit" type="submit" [disabled]="submitting()">
           Войти <rc-icon name="arrow" />
         </button>
       </form>
 
       <div class="demo-entry">
-        <button class="btn demo-role" type="button" (click)="signIn(true)">
+        <button
+          class="btn demo-role"
+          type="button"
+          [disabled]="submitting()"
+          (click)="signIn(true)"
+        >
           <rc-icon name="truck" /> Войти как владелец груза
         </button>
       </div>

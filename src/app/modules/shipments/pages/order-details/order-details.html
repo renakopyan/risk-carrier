@@ -1,6 +1,9 @@
 <main class="page">
   <a class="back-link" routerLink="/orders"><rc-icon name="back" /> Мои грузы</a>
 
+  @if (loadError()) {
+    <p class="alert danger" role="alert">{{ loadError() }}</p>
+  }
   @if (row(); as data) {
     <header class="page-heading">
       <div>
@@ -17,6 +20,7 @@
           #deleteTrigger
           class="btn delete-trigger"
           type="button"
+          [disabled]="saving()"
           (click)="deletingShipmentId.set(data.shipment.id)"
         >
           Удалить груз
@@ -165,6 +169,7 @@
           <button
             class="btn delete-confirm"
             type="button"
+            [disabled]="saving()"
             (click)="confirmDeletion(data.shipment.id)"
           >
             Удалить груз
@@ -179,13 +184,15 @@
         }
         <div class="modal-actions">
           <button class="btn" type="button" (click)="selection.set(null)">Отмена</button>
-          <button class="btn primary" type="button" (click)="confirm(offer)">
+          <button class="btn primary" type="button" [disabled]="saving()" (click)="confirm(offer)">
             Подтвердить выбор
           </button>
         </div>
       </rc-modal>
     }
-  } @else {
+  } @else if (!loadError() && !hasLoaded()) {
+    <p class="muted" role="status">Загружаем груз…</p>
+  } @else if (!loadError()) {
     <header class="page-heading"><h1>Груз не найден</h1></header>
     <p class="muted">Откройте список «Мои грузы», чтобы выбрать опубликованный груз.</p>
   }

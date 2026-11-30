@@ -121,6 +121,9 @@
         }
       </div>
     </div>
+    @if (submitError()) {
+      <p class="alert danger" role="alert">{{ submitError() }}</p>
+    }
     <div class="form-actions">
       <a class="btn" routerLink="/orders">Отмена</a>
       <button type="submit" class="btn primary" [disabled]="submitting()">

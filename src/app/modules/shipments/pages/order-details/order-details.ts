@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   computed,
   ElementRef,
   inject,
@@ -13,6 +14,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferCard } from '../../components/offer-card/offer-card';
 import { ShipmentStore } from '../../services/shipment-store';
 import { cargoTypeLabels, formatMoney, type Offer } from '../../services/shipments';
+import { apiErrorMessage } from '../../../../shared/api-error';
 import { Icon } from '../../../../shared/ui/icon';
 import { Modal } from '../../../../shared/ui/modal';
 
@@ -49,8 +51,15 @@ export class OrderDetailsPage {
   protected readonly selection = signal<Offer | null>(null);
   protected readonly deletingShipmentId = signal<string | null>(null);
   protected readonly error = signal('');
+  protected readonly saving = signal(false);
+  protected readonly hasLoaded = this.store.hasLoaded;
+  protected readonly loadError = this.store.loadError;
   protected readonly money = formatMoney;
   protected readonly cargoTypeLabels = cargoTypeLabels;
+
+  constructor() {
+    this.store.watch(inject(DestroyRef));
+  }
 
   protected toggleSortMenu(menu: HTMLElement) {
     if (this.sortMenuOpen()) {
@@ -130,11 +139,18 @@ export class OrderDetailsPage {
     this.selection.set(offer);
   }
 
-  protected confirm(offer: Offer) {
+  protected async confirm(offer: Offer) {
     const row = this.row();
-    this.selection.set(null);
-    if (!row || !this.store.select(row.shipment.id, offer.id)) {
-      this.error.set('Этот отклик уже недоступен для выбора.');
+    if (!row || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.store.select(row.shipment.id, offer.id);
+    } catch (error) {
+      this.error.set(apiErrorMessage(error, 'Не удалось сохранить выбор перевозчика.'));
+    } finally {
+      this.selection.set(null);
+      this.saving.set(false);
     }
   }
 
@@ -143,9 +159,19 @@ export class OrderDetailsPage {
     afterNextRender(() => trigger.focus(), { injector: this.injector });
   }
 
-  protected confirmDeletion(shipmentId: string) {
-    this.deletingShipmentId.set(null);
-    this.store.remove(shipmentId);
-    void this.router.navigate(['/orders'], { replaceUrl: true });
+  protected async confirmDeletion(shipmentId: string) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.store.remove(shipmentId);
+      this.deletingShipmentId.set(null);
+      await this.router.navigate(['/orders'], { replaceUrl: true });
+    } catch (error) {
+      this.deletingShipmentId.set(null);
+      this.error.set(apiErrorMessage(error, 'Не удалось удалить груз.'));
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   type CargoDraft,
   type CargoType,
 } from '../../services/shipments';
+import { apiErrorMessage } from '../../../../shared/api-error';
 import { Icon } from '../../../../shared/ui/icon';
 
 @Component({
@@ -21,6 +22,7 @@ export class CreateOrderPage {
   private readonly store = inject(ShipmentStore);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fb = inject(FormBuilder);
+  protected readonly submitError = signal('');
   protected readonly submitting = signal(false);
   protected readonly errors = signal<Partial<Record<keyof CargoDraft, string>>>({});
   protected readonly cargoTypes = Object.entries(cargoTypeLabels).map(([value, label]) => ({
@@ -39,6 +41,7 @@ export class CreateOrderPage {
 
   protected async submit() {
     if (this.submitting()) return;
+    this.submitError.set('');
     const values = this.form.getRawValue();
     const draft = normalizeCargo({
       ...values,
@@ -56,8 +59,10 @@ export class CreateOrderPage {
     }
     this.submitting.set(true);
     try {
-      const shipment = this.store.publish(draft);
+      const shipment = await this.store.publish(draft);
       await this.router.navigate(['/orders', shipment.id], { replaceUrl: true });
+    } catch (error) {
+      this.submitError.set(apiErrorMessage(error, 'Не удалось опубликовать груз.'));
     } finally {
       this.submitting.set(false);
     }

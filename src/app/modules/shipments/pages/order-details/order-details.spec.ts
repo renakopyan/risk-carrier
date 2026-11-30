@@ -1,17 +1,71 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { onTestFinished } from 'vitest';
-import { ShipmentStore } from '../../services/shipment-store';
+import type { ShipmentRow } from '../../services/shipment-store';
 import { shipmentsRoutes } from '../../shipments.routes';
 import { OrderDetailsPage } from './order-details';
 
+const demo: ShipmentRow = {
+  shipment: {
+    id: 'RC-DEMO',
+    from: 'Санкт-Петербург',
+    to: 'Москва',
+    cargo: 'Мебель',
+    weightT: 7,
+    targetPrice: 85_000,
+    publishedAt: 1_700_000_000_000,
+  },
+  offers: [
+    {
+      id: 'trail',
+      carrier: 'Тралмакс Логистик',
+      price: 81_600,
+      deliveryDays: 2,
+      rating: 4.8,
+      receivedAt: 1_700_000_003_000,
+      risk: 8,
+      level: 'low',
+      factors: [],
+    },
+    {
+      id: 'turn',
+      carrier: 'Грузоворот-77',
+      price: 64_600,
+      deliveryDays: 4,
+      rating: 3.6,
+      receivedAt: 1_700_000_007_000,
+      risk: 99,
+      level: 'high',
+      factors: [],
+    },
+  ],
+  expectedOffers: 2,
+};
+
+function loadShipments(rows: ShipmentRow[]) {
+  TestBed.inject(HttpTestingController)
+    .expectOne({ method: 'GET', url: '/api/shipments' })
+    .flush(rows);
+}
+
 describe('Экран откликов', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
   it('меняет порядок откликов через меню и поддерживает управление с клавиатуры', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'orders/:id', component: OrderDetailsPage }])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'orders/:id', component: OrderDetailsPage }]),
+      ],
     });
     const harness = await RouterTestingHarness.create('/orders/RC-DEMO');
+    loadShipments([demo]);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     const sortControl = page.querySelector<HTMLButtonElement>('#offer-sort')!;
     const menu = page.querySelector<HTMLElement>('#offer-sort-menu')!;
@@ -66,7 +120,11 @@ describe('Экран откликов', () => {
 
   it('объясняет пустую выдачу с учётом типа груза и срока', async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'orders', children: shipmentsRoutes }])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'orders', children: shipmentsRoutes }]),
+      ],
     });
     const harness = await RouterTestingHarness.create('/orders/new');
     const form = harness.routeNativeElement!.querySelector('form')!;
@@ -93,6 +151,19 @@ describe('Экран откликов', () => {
 
     form.querySelector<HTMLInputElement>('#cargo-type-perishable')!.click();
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/shipments',
+    });
+    expect(request.request.body).toMatchObject({ cargoType: 'perishable', maxDeliveryDays: 2 });
+    const row = {
+      shipment: { ...request.request.body, id: 'RC-CREATED', publishedAt: 1 },
+      offers: [],
+      expectedOffers: 0,
+    };
+    request.flush(row, { status: 201, statusText: 'Created' });
+    await harness.fixture.whenStable();
+    loadShipments([row]);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -108,6 +179,9 @@ describe('Экран откликов', () => {
     expect(details.querySelector('.offer-empty a')?.textContent).toBe('Разместить новый груз');
 
     await harness.navigateByUrl('/orders');
+    loadShipments([row]);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(
       harness.routeNativeElement?.querySelector('.shipment-card .badge')?.textContent?.trim(),
     ).toBe('Нет подходящих откликов');
@@ -130,47 +204,50 @@ describe('Экран откликов', () => {
     }
 
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'orders', children: shipmentsRoutes }])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'orders', children: shipmentsRoutes }]),
+      ],
     });
-    const store = TestBed.inject(ShipmentStore);
-    const shipment = store.publish({
-      from: 'Тверь',
-      to: 'Москва',
-      cargo: 'Тестовый груз для удаления',
-      cargoType: 'general',
-      weightT: 2,
-      targetPrice: 9000,
-      maxDeliveryDays: 3,
-    });
+    const shipment = { ...demo.shipment, id: 'RC-DELETE', cargo: 'Тестовый груз для удаления' };
     const url = '/orders/' + shipment.id;
     const harness = await RouterTestingHarness.create(url);
+    loadShipments([{ ...demo, shipment }, demo]);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     const page = harness.routeNativeElement!;
     const trigger = page.querySelector<HTMLButtonElement>('.delete-trigger')!;
 
     trigger.click();
     harness.detectChanges();
     expect(page.querySelector('dialog[open]')?.textContent).toContain(shipment.id);
-    expect(store.shipments()).toContainEqual(shipment);
 
     page.querySelector<HTMLButtonElement>('dialog button[autofocus]')!.click();
     harness.detectChanges();
     expect(page.querySelector('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
-    expect(store.shipments()).toContainEqual(shipment);
+    TestBed.inject(HttpTestingController).expectNone({ method: 'DELETE' });
 
     trigger.click();
     harness.detectChanges();
     page.querySelector<HTMLButtonElement>('.delete-confirm')!.click();
+    TestBed.inject(HttpTestingController)
+      .expectOne({ method: 'DELETE', url: '/api/shipments/RC-DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await harness.fixture.whenStable();
+    loadShipments([demo]);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Мои грузы');
     expect(harness.routeNativeElement?.textContent).not.toContain(shipment.cargo);
-    const reloadedStore = TestBed.runInInjectionContext(() => new ShipmentStore());
-    expect(reloadedStore.shipments().map(({ id }) => id)).not.toContain(shipment.id);
-    expect(reloadedStore.shipments().map(({ id }) => id)).toContain('RC-DEMO');
+    expect(harness.routeNativeElement?.textContent).toContain(demo.shipment.cargo);
 
     await harness.navigateByUrl(url);
+    loadShipments([demo]);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Груз не найден');
   });
 });

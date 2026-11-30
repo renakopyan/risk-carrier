@@ -7,6 +7,14 @@
     <a class="btn primary" routerLink="/orders/new"><rc-icon name="plus" /> Разместить груз</a>
   </header>
 
+  @if (loadError()) {
+    <p class="alert danger" role="alert">{{ loadError() }}</p>
+  } @else if (!hasLoaded() && !rows().length) {
+    <p class="muted" role="status">Загружаем грузы…</p>
+  }
+  @if (importError() && !loadError()) {
+    <p class="alert warning" role="alert">Перенос грузов из браузера. {{ importError() }}</p>
+  }
   <section class="shipment-list" aria-label="Размещённые грузы">
     @for (row of rows(); track row.shipment.id) {
       <rc-shipment-card
@@ -15,10 +23,12 @@
         [hasEligibleOffers]="row.expectedOffers > 0"
       />
     } @empty {
-      <div class="panel shipment-empty">
-        <h2>Пока нет грузов</h2>
-        <p class="muted">Разместите груз, чтобы получить отклики перевозчиков.</p>
-      </div>
+      @if (hasLoaded() && !loadError()) {
+        <div class="panel shipment-empty">
+          <h2>Пока нет грузов</h2>
+          <p class="muted">Разместите груз, чтобы получить отклики перевозчиков.</p>
+        </div>
+      }
     }
   </section>
 </main>

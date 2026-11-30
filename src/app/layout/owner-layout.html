@@ -12,20 +12,24 @@
     <div class="sidebar-footer">
       <div class="demo-state"><span></span> Демо-среда</div>
       <div class="profile">
-        <span class="avatar" aria-hidden="true">{{ account.initials }}</span>
+        <span class="avatar" aria-hidden="true">{{ account()?.initials }}</span>
         <div class="profile-details">
-          <strong>{{ account.name }}</strong><small>Владелец груза</small>
+          <strong>{{ account()?.name }}</strong><small>Владелец груза</small>
         </div>
         <button
           class="icon-button exit"
           type="button"
           aria-label="Выйти из аккаунта"
           title="Выйти из аккаунта"
+          [disabled]="exiting()"
           (click)="exit()"
         >
           <rc-icon name="logout" />
         </button>
       </div>
+      @if (exitError()) {
+        <p role="alert">{{ exitError() }}</p>
+      }
     </div>
   </aside>
   <div class="workspace"><router-outlet /></div>
